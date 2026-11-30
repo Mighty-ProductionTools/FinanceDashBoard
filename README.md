@@ -8,8 +8,9 @@ Dashboard del flujo total del estudio, presupuesto, cobranza y flujo mensual por
 - La autenticación necesita un proyecto de Supabase y un despliegue con funciones de servidor. No está activa solo por subir estos archivos a GitHub.
 - No contiene cifras reales, contraseñas, claves privadas ni una conexión activa a Google Sheets.
 - El flujo distingue meses cerrados de meses abiertos. El selector consulta la lectura disponible; no inventa versiones históricas de las proyecciones.
-- La pestaña Estudio conserva los doce balances de TOTALS, con ingresos, egresos y saldo anterior. Incluye el overhead dentro del total de egresos y lo muestra como desglose, sin sumarlo otra vez. La vista Proyecto conserva su alcance de producción; no reparte overhead sin una regla acordada.
-- Los renglones de origen llamados “reales” se mantienen separados. La exclusión de transferencias internas sigue pendiente de validación; el balance de ADMIN no se presenta como saldo bancario verificado.
+- La pestaña Estudio usa los ingresos y egresos reales depurados de traspasos internos. Conserva el balance anterior y el balance de ADMIN; si el flujo externo no explica su diferencia, muestra el importe pendiente de conciliar. Incluye el overhead como desglose de egresos, sin sumarlo otra vez. Los meses abiertos siguen identificados como proyecciones.
+- La pestaña Monedas agrupa los saldos registrados por MXN, USD, CAD, GBP y AUD, con el equivalente en pesos al tipo de cambio de cada mes. Abre en el último cierre y permite consultar capturas provisionales, filtrar cuentas y mostrar saldos en cero. Excluye cuentas de proyección, conserva saldos negativos y muestra diferencias frente al balance general en meses cerrados.
+- Los saldos registrados incluyen cuentas de inversión; no descuentan compromisos futuros ni verifican restricciones de retiro. La vista Proyecto mantiene su alcance de producción, sin repartir overhead sin una regla acordada.
 
 ## Puesta en marcha
 
@@ -26,7 +27,9 @@ Para revocar acceso, deshabilitar al usuario en `private.dashboard_access`. Para
 
 ## Datos y siguiente fase
 
-La lectura privada debe conservar el esquema utilizado por el prototipo (`readDate`, `year`, `closedThrough`, `currency`, `projects`, `sources`, `studio`). Cada proyecto tiene presupuesto, gasto cerrado, gasto pendiente y doce registros mensuales de cobros y producción, con su indicador de cierre. `studio.monthly` contiene `month`, `closed`, `opening`, `incomeReal`, `income`, `outgoReal`, `outgo`, `closing` y `overhead`; este último ya está incluido en `outgo`. El balance inicial puede ser distinto de cero y se conserva el arrastre mensual de ADMIN. `studio.sourceGid` identifica la pestaña de origen. Los nombres y enlaces reales se entregan solo en la lectura privada.
+La lectura privada conserva `readDate`, `year`, `closedThrough`, `currency`, `projects`, `sources`, `studio` y `treasury`. Cada proyecto tiene presupuesto, gasto cerrado, gasto pendiente y doce registros mensuales de cobros y producción, con su indicador de cierre. `studio.monthly` contiene `month`, `closed`, `opening`, `incomeReal`, `income`, `outgoReal`, `outgo`, `closing` y `overhead`; el overhead ya está incluido en los egresos. La interfaz usa `incomeReal` y `outgoReal` para calcular el flujo; los valores brutos se conservan solo para auditoría. El balance inicial puede ser distinto de cero y se conserva el arrastre mensual de ADMIN. `studio.sourceGid` identifica la pestaña de origen.
+
+`treasury` contiene `sourceGid`, `defaultMonth`, `latestCapturedMonth` y `monthly`. Cada corte mensual incluye `month`, `closed`, `fx`, `adminBalance` y `accounts`. Cada cuenta conserva `id`, `name`, `currency`, `kind`, `balance`, `closed` y `sourceCell`; `kind` distingue `account`, `investment` y `projection`. Solo se incluyen meses con saldos registrados. Una tasa ausente impide presentar un equivalente consolidado incompleto. Los nombres, cifras y enlaces de origen se entregan solo en la lectura privada.
 
 La siguiente fase es un lector de Google Sheets en el servidor, con permisos de lectura y fecha de actualización visible. Debe recalcular gasto real y futuro usando el mismo cierre contable; clasificar transferencias internas y conservar el overhead consolidado del estudio. No hay tareas programadas ni actualización automática activadas en esta base. Antes de automatizar, se debe validar la conciliación contra los dos archivos de origen.
 

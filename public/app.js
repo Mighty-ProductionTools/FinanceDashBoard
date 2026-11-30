@@ -21,8 +21,9 @@
   }
   function showView(name){
     state.view=name;document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
-    ['studio','project','portfolio','method'].forEach(v=>{$('view-'+v).hidden=v!==name;});
+    ['studio','currency','project','portfolio','method'].forEach(v=>{$('view-'+v).hidden=v!==name;});
     if(name==='studio'){document.title='Estudio · MIGHTY Salud financiera';requestAnimationFrame(window.MightyStudio.draw);}
+    if(name==='currency')document.title='Monedas · MIGHTY Salud financiera';
     if(name==='project')requestAnimationFrame(drawChart);
     if(name==='portfolio')renderPortfolio();
   }
@@ -67,7 +68,7 @@
     $('forward-months').innerHTML=w.following.map((row,j)=>{const i=state.month+j;return `<article class="forward-card ${row.closed?'':'is-projected'}"><div class="forward-card-top"><h4>${fullMonths[i]}</h4><span class="badge ${row.closed?'neutral':'warn'}">${row.closed?'Real':state.delay?'Escenario':'Proyectado'}</span></div><dl><dt>Cobros</dt><dd>${money(row.income)}</dd><dt>Producción</dt><dd>${money(row.production??row.outgo)}</dd><dt>Flujo antes de overhead</dt><dd class="${row.net<0?'negative-cell':''}">${money(row.net)}</dd></dl><div class="forward-closing"><span>Acumulado antes de overhead</span><strong class="${row.accumulated<0?'negative-cell':''}">${money(row.accumulated)}</strong></div></article>`;}).join('');
   }
   function renderTable(){
-    $('months-table').innerHTML=`<table><caption>Flujo mensual de ${esc(project().code)} · MXN · lectura al 29 nov 2026</caption><thead><tr><th>Mes</th><th>Estado</th><th>Cobros</th><th>Producción</th><th>Flujo de producción</th><th>Acumulado antes de overhead</th></tr></thead><tbody>${activeSummary.months.map((m,i)=>`<tr class="${m.closed?'':'future-row'}"><td>${fullMonths[i]}</td><td>${m.closed?'Cerrado':state.delay?'Escenario':'Proyectado'}</td><td>${money(m.income)}</td><td>${money(m.production??m.outgo)}</td><td class="${m.net<0?'negative-cell':''}">${money(m.net)}</td><td class="${m.accumulated<0?'negative-cell':''}">${money(m.accumulated)}</td></tr>`).join('')}</tbody></table>`;
+    $('months-table').innerHTML=`<table><caption>Flujo mensual de ${project().code} · MXN · lectura al 29 nov 2026</caption><thead><tr><th>Mes</th><th>Estado</th><th>Cobros</th><th>Producción</th><th>Flujo de producción</th><th>Acumulado antes de overhead</th></tr></thead><tbody>${activeSummary.months.map((m,i)=>`<tr class="${m.closed?'':'future-row'}"><td>${fullMonths[i]}</td><td>${m.closed?'Cerrado':state.delay?'Escenario':'Proyectado'}</td><td>${money(m.income)}</td><td>${money(m.production??m.outgo)}</td><td class="${m.net<0?'negative-cell':''}">${money(m.net)}</td><td class="${m.accumulated<0?'negative-cell':''}">${money(m.accumulated)}</td></tr>`).join('')}</tbody></table>`;
   }
   function drawChart(){
     if(state.view!=='project'||!activeSummary)return;
@@ -110,5 +111,5 @@
   $('admin-source').href=data.sources.admin;$('production-source').href=data.sources.production;
   let resizeTimer;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,70);}).observe($('flow-chart'));
   $('snapshot-date').textContent='Lectura: '+data.readDate+' · Sin actualización automática';
-  window.MightyStudio.init(data);renderProject();renderPortfolio();showView('studio');
+  window.MightyStudio.init(data);window.MightyCurrency.init(data);renderProject();renderPortfolio();showView('studio');
 })();

@@ -27,8 +27,24 @@
     const months=studio.monthly;
     if(!Number.isInteger(index)||index<0||index>=months.length)throw new RangeError('Invalid month');
     const closed=months.filter(m=>m.closed),future=months.filter(m=>!m.closed);
-    return {selected:months[index],following:months.slice(index),lastClosed:closed.at(-1)||null,yearEnd:months.at(-1).closing,minFuture:future.length?Math.min(...future.map(m=>m.closing)):null};
+    const selected=months[index],net=selected.incomeReal-selected.outgoReal;
+    return {selected,net,reconciliation:selected.closing-selected.opening-net,following:months.slice(index),lastClosed:closed.at(-1)||null,yearEnd:months.at(-1).closing,minFuture:future.length?Math.min(...future.map(m=>m.closing)):null};
   }
-  root.MightyModel={summarize,monthWindow,studioSummary};
-  if(typeof module!=='undefined')module.exports={summarize,monthWindow,studioSummary};
+  function treasurySummary(treasury,month){
+    const selected=treasury.monthly.find(m=>m.month===month);
+    if(!selected)throw new RangeError('Month has no recorded account balances');
+    const order=['MXN','USD','CAD','GBP','AUD'];
+    const accounts=selected.accounts.filter(a=>a.kind!=='projection'&&a.name!=='BANCO PROYECCION').map(a=>{
+      const rate=selected.fx[a.currency],valid=Number.isFinite(rate)&&rate>0&&Number.isFinite(a.balance);
+      return {...a,equivalent:valid?a.balance*rate:null};
+    });
+    const currencies=order.map(code=>{
+      const list=accounts.filter(a=>a.currency===code),balance=sum(list.map(a=>a.balance));
+      return {code,balance,count:list.length,active:list.filter(a=>Math.abs(a.balance)>=.005).length,rate:selected.fx[code],equivalent:list.some(a=>a.equivalent===null)?null:sum(list.map(a=>a.equivalent))};
+    });
+    const total=accounts.some(a=>a.equivalent===null)?null:sum(accounts.map(a=>a.equivalent));
+    return {selected,accounts,currencies,total,difference:total===null?null:total-selected.adminBalance,negative:accounts.filter(a=>a.balance<-.005),closedCount:accounts.filter(a=>a.closed).length};
+  }
+  root.MightyModel={summarize,monthWindow,studioSummary,treasurySummary};
+  if(typeof module!=='undefined')module.exports={summarize,monthWindow,studioSummary,treasurySummary};
 })(typeof window==='undefined'?globalThis:window);
